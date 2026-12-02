@@ -16,11 +16,15 @@ jobs:
 
       - name: Install gitleaks
         shell: bash
+        env:
+          # Pinned and checksum-verified. Looking up "latest" anonymously hits the API rate limit shared by hosted
+          # runners, and a failed lookup downloaded an error page instead of the archive.
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
           set -euo pipefail
-          VER=$(curl -sL https://api.github.com/repos/gitleaks/gitleaks/releases/latest | jq -r .tag_name)
-          VER_NUM="${VER#v}"
-          curl -sL "https://github.com/gitleaks/gitleaks/releases/download/${VER}/gitleaks_${VER_NUM}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          curl -fsSL --retry 3 --retry-all-errors             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
           gitleaks version
